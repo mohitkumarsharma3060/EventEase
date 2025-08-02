@@ -1,0 +1,68 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb" // Or "postgresql", "mysql" based on your choice
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  email     String    @unique
+  password  String    // Hashed password
+  name      String?
+  role      UserRole  @default(USER) // Admin or User
+  bookings  Booking[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Event {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  eventId     String    @unique // Custom event ID like EVT-AUG2025-X4T [cite: 3]
+  title       String
+  description String
+  category    String    // Music, Tech, Business, etc. [cite: 13]
+  location    String    // Online, In-Person [cite: 14]
+  date        DateTime  // Event date [cite: 15]
+  startTime   String    // e.g., "10:00 AM"
+  endTime     String    // e.g., "12:00 PM"
+  capacity    Int       // Max number of seats [cite: 25]
+  currentBookings Int   @default(0) // To track current bookings
+  status      EventStatus @default(UPCOMING) // Upcoming, Ongoing, Completed [cite: 27, 41]
+  bookings    Booking[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Booking {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String   @db.ObjectId
+  event     Event    @relation(fields: [eventId], references: [id])
+  eventId   String   @db.ObjectId
+  seats     Int      @default(1) // Up to 2 seats per event [cite: 18, 37]
+  bookingDate DateTime @default(now())
+  status    BookingStatus @default(CONFIRMED) // Confirmed, Cancelled
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum EventStatus {
+  UPCOMING // Event is in the future [cite: 43]
+  ONGOING // Event is today [cite: 44]
+  COMPLETED // Event has passed [cite: 45]
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
